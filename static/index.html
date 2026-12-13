@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Research · AI research assistant</title>
+<script>
+let t;try{t=localStorage.getItem("atlas-theme")}catch{}
+document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14213d;--muted:#5b6b84;--line:#d3dbe6;--accent:#2b50e6;--on:#fff;--ok:#1f8a5b;--warn:#b86e00;--bad:#b3261e;--okbg:#dff3ea;--warnbg:#fdecd0;--badbg:#f9dedc;--glow:rgba(43,80,230,.16)}
+[data-theme=dark]{--bg:#0e1522;--card:#151f33;--ink:#e6ecf8;--muted:#93a3bf;--line:#26334d;--accent:#8aa0ff;--on:#0e1522;--ok:#4cc38a;--warn:#e5a23c;--bad:#ff7b72;--okbg:rgba(76,195,138,.15);--warnbg:rgba(229,162,60,.15);--badbg:rgba(255,123,114,.15);--glow:rgba(138,160,255,.22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;transition:background .2s,color .2s}
+header{max-width:1180px;margin:0 auto;padding:22px 24px 0;display:flex;align-items:center;gap:10px}
+.brand{font:600 22px "Source Serif 4",Georgia,serif;letter-spacing:-.01em}
+.mode{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:500 13px inherit;font-family:inherit;cursor:pointer}
+.mode:hover{border-color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;display:grid;grid-template-columns:340px 1fr;gap:40px}
+aside{position:sticky;top:24px;align-self:start}
+h1{font:600 32px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 10px;letter-spacing:-.015em}
+.lede{color:var(--muted);margin:0 0 24px;max-width:34ch}
+label{font-weight:500;font-size:14px}
+textarea{width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical;min-height:96px;background:var(--card);color:var(--ink)}
+textarea::placeholder{color:var(--muted)}
+textarea:focus,button:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.go{margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--on);font:600 15px inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px var(--glow)}
+.go:disabled{opacity:.6;cursor:progress}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 11px;font:13px inherit;font-family:inherit;color:var(--muted);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.track{list-style:none;margin:32px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.track li{position:relative;padding:0 0 18px 18px}
+.track li::before{content:"";position:absolute;left:-27px;top:5px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.track li.running::before{border-color:var(--accent);background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+.track li.done::before{border-color:var(--ok);background:var(--ok)}
+.track b{display:block;font-weight:600;font-size:15px}
+.track span{color:var(--muted);font-size:13.5px}
+.track li.running b{color:var(--accent)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px var(--glow)}}
+@media (prefers-reduced-motion:reduce){.track li.running::before{animation:none}}
+.out{min-width:0}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:56px 28px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font:600 20px "Source Serif 4",serif;margin-bottom:6px}
+.bar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px;align-items:center;flex-wrap:wrap}
+.tab{background:none;border:0;padding:10px 14px;font:500 15px inherit;font-family:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+.dl{margin-left:auto;font-size:14px;color:var(--accent);background:none;border:0;cursor:pointer;font-family:inherit}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 36px}
+.report{font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.7;max-width:68ch}
+.report h2{font:600 21px "IBM Plex Sans",sans-serif;margin:30px 0 8px}
+.report h2:first-child{margin-top:0}
+.report ul{padding-left:20px}
+.cite{font:600 11px "IBM Plex Sans",sans-serif;vertical-align:super;color:var(--accent);text-decoration:none;margin:0 1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin-right:6px}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
+.src{display:grid;grid-template-columns:34px 1fr;gap:10px}
+.src .n{font-weight:600;color:var(--accent)}
+.src a{color:var(--ink);font-weight:500;text-decoration:none}.src a:hover{text-decoration:underline}
+.src small{display:block;color:var(--muted)}
+.err{border-left:4px solid var(--bad);background:var(--card);padding:14px 16px;border-radius:8px;color:var(--bad)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr;gap:24px}aside{position:static}.paper{padding:22px 18px}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="var(--accent)" stroke-width="1.5"><circle cx="15" cy="15" r="3" fill="var(--accent)" stroke="none"/><g fill="var(--bg)"><circle cx="15" cy="4" r="2.5"/><circle cx="25.5" cy="11.6" r="2.5"/><circle cx="21.5" cy="24" r="2.5"/><circle cx="8.5" cy="24" r="2.5"/><circle cx="4.5" cy="11.6" r="2.5"/></g><path d="M15 6.5V12M23.5 12.5 18 14M20.5 21.8 17 17.5M9.5 21.8 13 17.5M6.5 12.5 12 14"/></svg>
+  <span class="brand">Atlas Research</span>
+  <button class="mode" id="mode" aria-label="Switch between light and dark mode"></button>
+</header>
+<main class="wrap">
+  <aside>
+    <h1>Research you can check.</h1>
+    <p class="lede">Five AI agents search, cross-check and write a cited report on any topic.</p>
+    <label for="topic">What do you want to research?</label>
+    <textarea id="topic" placeholder="e.g. Effects of intermittent fasting on longevity"></textarea>
+    <button class="go" id="go">Start research</button>
+    <div class="chips" id="chips"></div>
+    <ol class="track" id="track"></ol>
+  </aside>
+  <section class="out" id="out">
+    <div class="empty"><strong>Your report will appear here</strong>Enter a topic and start. It takes about a minute.</div>
+  </section>
+</main>
+<script>
+const AGENTS=[
+ ["planner","Planner","Splits your topic into search questions"],
+ ["researcher","Researcher","Searches the web with Tavily"],
+ ["retriever","Retriever","Picks the most relevant passages (RAG)"],
+ ["verifier","Verifier","Cross-checks claims across sources"],
+ ["writer","Writer","Drafts the report with citations"]];
+const EXAMPLES=["Solid-state batteries","Microplastics and human health","How do mRNA vaccines work"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let result=null;
+
+function paintMode(){$("mode").textContent=document.documentElement.dataset.theme==="dark"?"Light mode":"Dark mode"}
+$("mode").onclick=()=>{const n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("atlas-theme",n)}catch{}paintMode()};
+paintMode();
+
+$("chips").innerHTML=EXAMPLES.map(e=>`<button class="chip">${esc(e)}</button>`).join("");
+$("chips").onclick=e=>{if(e.target.classList.contains("chip")){$("topic").value=e.target.textContent;$("topic").focus()}};
+function track(state){ $("track").innerHTML=AGENTS.map(([k,n,d])=>`<li class="${state[k]||""}"><b>${n}</b><span>${d}</span></li>`).join("") }
+track({});
+
+$("go").onclick=async()=>{
+  const topic=$("topic").value.trim();
+  if(topic.length<3){$("topic").focus();return}
+  $("go").disabled=true;$("go").textContent="Researching…";
+  const st={planner:"running"};track(st);
+  $("out").innerHTML='<div class="empty"><strong>Agents are working</strong>Follow their progress on the left.</div>';
+  try{
+    const res=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic})});
+    if(!res.ok)throw new Error("Server error "+res.status);
+    const reader=res.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){
+      const {value,done}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();
+      for(const l of lines){ if(!l.trim())continue; const m=JSON.parse(l);
+        if(m.event==="step"){st[m.node]="done";const i=AGENTS.findIndex(a=>a[0]===m.node);if(AGENTS[i+1])st[AGENTS[i+1][0]]="running";track(st)}
+        else if(m.event==="done"){result=m.data;result.topic=topic;show("report")}
+        else if(m.event==="error")throw new Error(m.message);
+      }
+    }
+  }catch(e){
+    $("out").innerHTML=`<div class="err"><b>Research failed.</b><br>${esc(e.message)}</div>`;
+  }
+  $("go").disabled=false;$("go").textContent="Start research";
+};
+
+function show(tab){
+  const tabs=[["report","Report"],["verify","Verification"],["sources","Sources ("+result.sources.length+")"]];
+  let body="";
+  if(tab==="report"){
+    const html=DOMPurify.sanitize(marked.parse(result.report||""));
+    body=`<div class="paper"><article class="report">${html.replace(/\[(\d+)\]/g,'<a class="cite" href="#" data-s="$1">$1</a>')}</article></div>`;
+  }else if(tab==="verify"){
+    const v=result.verification||{};const cls={high:"t-ok",medium:"t-warn",low:"t-bad"}[v.confidence]||"t-warn";
+    const list=(arr,t,c,f)=>(arr||[]).map(x=>`<div class="card"><span class="tag ${c}">${t}</span>${f(x)}</div>`).join("");
+    const refs=x=>(x.sources||[]).map(s=>"["+esc(s)+"]").join(" ");
+    body=`<div class="card"><h3>Overall confidence</h3><span class="tag ${cls}">${esc(v.confidence||"unknown")}</span> ${esc(v.notes)}</div>`
+      +list(v.agreements,"Agreed","t-ok",x=>`${esc(x.claim)} <small>${refs(x)}</small>`)
+      +list(v.conflicts,"Conflict","t-bad",x=>`${esc(x.claim)}<br><small>${esc(x.detail)} ${refs(x)}</small>`)
+      +list((v.weak_claims||[]).map(w=>({w})),"Weak","t-warn",x=>esc(x.w));
+  }else{
+    body=result.sources.map(s=>{let h="";try{h=new URL(s.url).hostname}catch{}
+      return `<div class="card src" id="src-${s.id}"><div class="n">[${s.id}]</div><div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a><small>${esc(h)}</small></div></div>`}).join("")||"<p>No sources were found.</p>";
+  }
+  $("out").innerHTML=`<div class="bar" role="tablist">${tabs.map(([k,n])=>`<button class="tab" role="tab" aria-selected="${k===tab}" data-t="${k}">${n}</button>`).join("")}<button class="dl" id="dl">Download .md</button></div>${body}`;
+}
+$("out").onclick=e=>{
+  const t=e.target.closest("[data-t]");if(t)show(t.dataset.t);
+  const c=e.target.closest(".cite");if(c){e.preventDefault();show("sources");document.getElementById("src-"+c.dataset.s)?.scrollIntoView({block:"center"})}
+  if(e.target.id==="dl"){
+    const refs=result.sources.map(s=>`[${s.id}] ${s.title} - ${s.url}`).join("\n");
+    const blob=new Blob([`# ${result.topic}\n\n${result.report}\n\n## Sources\n${refs}\n`],{type:"text/markdown"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="research-report.md";a.click();
+  }
+};
+</script>
+</body>
+</html>
